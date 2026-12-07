@@ -163,6 +163,10 @@ class ResidentCalendar(CastnCasaResidentEntity, CalendarEntity):
         super()._handle_coordinator_update()
 
     @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"resident_color": self.initial_color}
+
+    @property
     def event(self) -> CalendarEvent | None:
         resident = self.resident or {}
         item = resident.get("current_planned_absence") or resident.get(
@@ -204,7 +208,10 @@ class ResidentMonthCalendar(CastnCasaResidentEntity, CalendarEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         resident = self.resident or {}
-        return {"schedule_revision": int(resident.get("revision", 0) or 0)}
+        return {
+            "schedule_revision": int(resident.get("revision", 0) or 0),
+            "resident_color": self.initial_color,
+        }
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
