@@ -84,7 +84,7 @@ class CastnCasaTimeCalendar extends HTMLElement {
       chip.className = "castncasa-resident-chip";
       chip.dataset.entity = item.id;
       chip.textContent = item.name;
-      chip.style.background = this._fallbackColor(item.name);
+      chip.style.background = this._residentColor(item.id);
       chip.style.color = "#fff";
 
       const shifts = document.createElement("div");
@@ -161,6 +161,16 @@ class CastnCasaTimeCalendar extends HTMLElement {
     this._card = card;
     if (this._hass) this._card.hass = this._hass;
     this._scheduleTune();
+  }
+
+  _residentColor(entityId, event) {
+    const item = this._residentInfo.find((resident) => resident.id === entityId);
+    if (!item) return event?.backgroundColor || event?.borderColor || "#607d8b";
+    const color = this._hass?.states?.[entityId]?.attributes?.resident_color;
+    if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) return color;
+    const configured = this.config?.resident_colors?.[entityId];
+    if (typeof configured === "string" && /^#[0-9a-f]{6}$/i.test(configured)) return configured;
+    return this._fallbackColor(item.name);
   }
 
   _fallbackColor(name) {
@@ -344,12 +354,13 @@ class CastnCasaTimeCalendar extends HTMLElement {
     const entityId = props.calendar || "";
     const isResident = this._residentInfo.some((item) => item.id === entityId);
     const isCarry = props.castncasaCarry === true;
-    const color = info.event.backgroundColor || info.event.borderColor || "#607d8b";
+    const color = this._residentColor(entityId, info.event);
 
     el.style.setProperty("border-radius", "7px", "important");
 
     if (!isResident) return;
 
+    el.dataset.castncasaResident = entityId;
     const label = this._shortCode(info.event.title);
     const range = this._parseTimeRange(info.event.title);
 
@@ -384,7 +395,7 @@ class CastnCasaTimeCalendar extends HTMLElement {
     if (previous) {
       const previousRange = this._parseTimeRange(previous.title);
       if (previousRange) {
-        const previousColor = previous.backgroundColor || previous.borderColor || color;
+        const previousColor = this._residentColor(entityId, previous);
         this._addSegment(el, 0, (previousRange.end / 1440) * 100, previousColor, this._shortCode(previous.title));
       }
     }
@@ -434,7 +445,7 @@ class CastnCasaTimeCalendar extends HTMLElement {
       const item = this._residentInfo.find((x) => x.id === entityId);
       const chip = block.querySelector(".castncasa-resident-chip");
       if (chip) {
-        chip.style.background = colors.get(entityId) || this._fallbackColor(item?.name || "");
+        chip.style.background = this._residentColor(entityId);
         chip.style.color = "#fff";
       }
 
