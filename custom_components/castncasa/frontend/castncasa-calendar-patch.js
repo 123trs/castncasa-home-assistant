@@ -22,7 +22,7 @@ customElements.whenDefined("castncasa-time-calendar").then(() => {
     return out;
   };
 
-  const colorForEvent = (event) => event?.backgroundColor || event?.borderColor || "#607d8b";
+  const colorForEvent = (instance, event) => instance._residentColor(event?.extendedProps?.calendar, event);
 
   const dateKey = (date) => {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return null;
@@ -106,7 +106,7 @@ customElements.whenDefined("castncasa-time-calendar").then(() => {
       list.push({
         entityId,
         label: instance._shortCode?.(event.title) || "",
-        color: colorForEvent(event),
+        color: colorForEvent(instance, event),
       });
       byDay.set(key, list);
     }
@@ -209,11 +209,21 @@ customElements.whenDefined("castncasa-time-calendar").then(() => {
     Card.prototype._tuneCalendar = function() {
       originalTuneCalendar.call(this);
       ensureRevisionPoll(this);
-      if (!isMobile()) return;
       const full = this._findDeep?.(this._card, "ha-full-calendar");
       const fc = full?.calendar;
       if (!fc) return;
-      window.requestAnimationFrame(() => renderMobileStacks(this, fc));
+      window.requestAnimationFrame(() => {
+        if (isMobile()) {
+          renderMobileStacks(this, fc);
+        } else {
+          deepFindAll(full, "[data-castncasa-resident]").forEach((el) => {
+            const color = this._residentColor(el.dataset.castncasaResident);
+            el.querySelectorAll(".castncasa-timebar-segment").forEach((segment) => {
+              segment.style.background = color;
+            });
+          });
+        }
+      });
     };
   }
 
